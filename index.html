@@ -3258,11 +3258,30 @@ class GameUI{
     document.addEventListener('touchmove',onMove,{passive:false});
     document.addEventListener('touchend',onUp);
 
+    let startMenuTimer=null;
     // Click handler (capture phase to intercept drag-clicks)
     document.addEventListener('click',e=>{
       if(!document.body.classList.contains('exe-mode'))return;
       const icon=e.target.closest('.exe-desk-icon');
       if(icon&&icon._wasDragged){e.preventDefault();e.stopPropagation();return;}
+      // Close or cancel the delayed Start menu before other click handlers return.
+      const startBtn=this.root.querySelector('#exe-start-btn');
+      const wasOpen=startBtn?.classList.contains('open');
+      if(wasOpen){
+        clearTimeout(startMenuTimer);
+        startMenuTimer=null;
+        startBtn.classList.remove('open');
+        this.root.querySelector('#exe-start-menu').classList.remove('open');
+      }
+      if(startBtn?.contains(e.target)){
+        e.preventDefault();e.stopPropagation();
+        if(!wasOpen){
+          startBtn.classList.add('open');sfx.menuOpen();
+          const menu=this.root.querySelector('#exe-start-menu');
+          startMenuTimer=setTimeout(()=>{startMenuTimer=null;menu.classList.add('open');},300);
+        }
+        return;
+      }
       // Reload button → brief overlay then reopen instantly (no loader)
       if(e.target.closest('.exe-reload-btn')){
         e.preventDefault();e.stopPropagation();
@@ -3332,34 +3351,13 @@ class GameUI{
         else this._openApp('terminal');
         return;
       }
-      // Start button — sluggish like a real 486
-      if(e.target.closest('#exe-start-btn')){
-        e.preventDefault();e.stopPropagation();
-        const menu=this.root.querySelector('#exe-start-menu');
-        const btn=this.root.querySelector('#exe-start-btn');
-        if(menu.classList.contains('open')){
-          menu.classList.remove('open');btn.classList.remove('open');
-        }else{
-          btn.classList.add('open');sfx.menuOpen();
-          setTimeout(()=>menu.classList.add('open'),300);
-        }
-        return;
-      }
       // Start menu items
       const startItem=e.target.closest('[data-start-action]');
       if(startItem){
         e.preventDefault();e.stopPropagation();
-        this.root.querySelector('#exe-start-menu').classList.remove('open');
-        this.root.querySelector('#exe-start-btn').classList.remove('open');
         const action=startItem.dataset.startAction;
         if(action==='restart'||action==='shutdown')this._doRestart();
         return;
-      }
-      // Close start menu on any other click
-      const startMenu=this.root.querySelector('#exe-start-menu');
-      if(startMenu&&startMenu.classList.contains('open')){
-        startMenu.classList.remove('open');
-        this.root.querySelector('#exe-start-btn').classList.remove('open');
       }
       if(e.target.closest('#exe-desk-about')){
         e.preventDefault();e.stopPropagation();
